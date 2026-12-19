@@ -63,13 +63,16 @@ jobs:
           npm version "$VERSION" --no-git-tag-version
           sed -i "s/\"version\": \".*\"/\"version\": \"$VERSION\"/" manifest.json
 
-      - name: Commit and push version bump
+      # The bump is pushed only after the AMO submission succeeds, so a failed
+      # submission leaves main untouched and the release can be run again.
+      # The dry run fails early if main has moved since the checkout.
+      - name: Commit version bump
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest.json package.json package-lock.json
           git commit -m "Release v$VERSION"
-          git push
+          git push --dry-run
 
       - name: Package addon
         run: zip -r notion-favicon.zip manifest.json src/ icons/
@@ -79,6 +82,27 @@ jobs:
         with:
           subject-path: notion-favicon.zip
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+
+      # Submits the files of notion-favicon.zip as a new listed version.
+      # Approval can take a while, so the step does not wait for it.
+      - name: Submit to AMO
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          unzip -q notion-favicon.zip -d amo-package
+          npx --yes web-ext@10.9.0 sign \
+            --source-dir amo-package \
+            --channel listed \
+            --approval-timeout 0
+
+      - name: Push version bump
+        run: git push
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,4 +111,5 @@ jobs:
             notion-favicon.zip \
             --title "v$VERSION" \
             --target "$(git rev-parse HEAD)" \
-            --generate-notes
+            --generate-notes \
+            --notes "Dependency updates by Dependabot are not listed. They change only development tooling, not the add-on."

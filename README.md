@@ -29,3 +29,29 @@ Unit tests cover `fix_favicon.js` and `options.js` using [Jest](https://jestjs.i
 npm install
 npm test
 ```
+
+## Releasing
+
+Run the **Tests** workflow manually (Actions, Tests, Run workflow) on `main`
+with the new version, e.g. `1.5.3`. After the tests pass, the release job:
+
+1. bumps the version in `manifest.json` and `package.json` and commits it,
+2. packages `manifest.json`, `src/` and `icons/` into `notion-favicon.zip`,
+3. submits the same files to addons.mozilla.org (AMO) as a new listed version,
+4. pushes the version commit and creates the GitHub release with
+   `notion-favicon.zip` and generated notes.
+
+The commit is pushed only after AMO accepted the upload, so a failed
+submission leaves `main` unchanged and the release can be run again. The
+version must be higher than every version already on AMO.
+
+AMO signs and publishes the version once it passes review. The workflow does
+not wait for that. Review results arrive by email and on the AMO developer hub.
+
+The submission uses the repository secrets `AMO_JWT_ISSUER` and
+`AMO_JWT_SECRET`, an API key from
+https://addons.mozilla.org/developers/addon/api/key/.
+
+Pull requests labelled `dependencies` (all Dependabot PRs) are left out of the
+release notes, see `.github/release.yml`. They change only development
+tooling, never the shipped files.
