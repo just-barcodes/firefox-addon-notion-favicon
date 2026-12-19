@@ -45,12 +45,15 @@ run at a time. After the tests pass, it:
    `notion-favicon.zip` and generated notes, preceded by a fixed line saying
    that Dependabot updates are not listed.
 
-AMO accepts each version number only once, and it must be newer than the
-version AMO already has. The commit is pushed only after AMO accepted the
-upload. If the run fails before that, `main` is unchanged and you can run the
-same version again. If it fails after that (the push or the GitHub release),
-AMO already has the version: push the version commit and create the release by
-hand, or release the next version.
+AMO accepts each version number only once. The commit is pushed only after
+AMO accepted the upload. If the run fails before that, `main` is unchanged and
+you can run the same version again. If the **Submit to AMO** step itself
+fails, first check the AMO developer hub: the upload may have gone through. If
+the run fails after that (for example the
+push is rejected because `main` moved during the upload, or the GitHub release
+step fails), AMO already has the version and the runner's commit is lost.
+Either redo the bump on the current `main`, push it and create the release by
+hand with `gh release create`, or release the next version.
 
 AMO signs and publishes the version once it passes review. The workflow does
 not wait for that. Review results arrive by email and on the AMO developer hub.

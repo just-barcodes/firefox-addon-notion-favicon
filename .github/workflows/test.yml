@@ -95,18 +95,22 @@ jobs:
         with:
           subject-path: notion-favicon.zip
 
+      # The push after the AMO upload must succeed, because AMO does not
+      # accept the same version twice. Stop here if main has moved since the
+      # checkout. A commit that lands on main during the upload still makes
+      # the later push fail; see the README for recovery.
+      - name: Check that main has not moved
+        run: git push --dry-run origin HEAD:main
+
       # Submits the files of notion-favicon.zip as a new listed version.
-      # Approval can take a while, so the step does not wait for it. The dry
-      # run first stops the release if main has moved since the checkout,
-      # because AMO does not accept the same version twice.
+      # Approval can take a while, so the step does not wait for it.
       - name: Submit to AMO
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
-          git push --dry-run origin HEAD:main
           unzip -q notion-favicon.zip -d amo-package
-          npx web-ext sign \
+          npx --no -- web-ext sign \
             --source-dir amo-package \
             --channel listed \
             --approval-timeout 0
