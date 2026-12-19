@@ -43,9 +43,12 @@ jobs:
         run: npm test
 
   release:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
       contents: write
       id-token: write
@@ -55,24 +58,34 @@ jobs:
       VERSION: ${{ github.event.inputs.version }}
 
     steps:
+      # Check out the commit the test job ran on, not whatever main is now.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
 
       - name: Bump versions
         run: |
           npm version "$VERSION" --no-git-tag-version
           sed -i "s/\"version\": \".*\"/\"version\": \"$VERSION\"/" manifest.json
 
-      # The bump is pushed only after the AMO submission succeeds, so a failed
-      # submission leaves main untouched and the release can be run again.
-      # The dry run fails early if main has moved since the checkout.
+      # The bump is pushed only after the AMO submission succeeds, so a run
+      # that fails before AMO accepts the upload leaves main untouched.
       - name: Commit version bump
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest.json package.json package-lock.json
           git commit -m "Release v$VERSION"
-          git push --dry-run
 
       - name: Package addon
         run: zip -r notion-favicon.zip manifest.json src/ icons/
@@ -82,26 +95,24 @@ jobs:
         with:
           subject-path: notion-favicon.zip
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "lts/*"
-
       # Submits the files of notion-favicon.zip as a new listed version.
-      # Approval can take a while, so the step does not wait for it.
+      # Approval can take a while, so the step does not wait for it. The dry
+      # run first stops the release if main has moved since the checkout,
+      # because AMO does not accept the same version twice.
       - name: Submit to AMO
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
+          git push --dry-run origin HEAD:main
           unzip -q notion-favicon.zip -d amo-package
-          npx --yes web-ext@10.9.0 sign \
+          npx web-ext sign \
             --source-dir amo-package \
             --channel listed \
             --approval-timeout 0
 
       - name: Push version bump
-        run: git push
+        run: git push origin HEAD:main
 
       - name: Create GitHub release
         env:
