@@ -52,8 +52,7 @@ fails, first check the AMO developer hub: the upload may have gone through. If
 the run fails after that (for example the
 push is rejected because `main` moved during the upload, or the GitHub release
 step fails), AMO already has the version and the runner's commit is lost.
-Either redo the bump on the current `main`, push it and create the release by
-hand with `gh release create`, or release the next version.
+Then release the next version.
 
 AMO signs and publishes the version once it passes review. The workflow does
 not wait for that. Review results arrive by email and on the AMO developer hub.
