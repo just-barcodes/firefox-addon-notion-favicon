@@ -1,0 +1,9 @@
+# Configuration for GitHub's generated release notes.
+# Dependabot PRs only bump dev dependencies and CI actions, which are not
+# part of the shipped add-on, so they are left out of the notes.
+changelog:
+  exclude:
+    labels:
+      - dependencies
+    authors:
+      - dependabot
