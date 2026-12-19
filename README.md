@@ -49,10 +49,10 @@ AMO accepts each version number only once. The commit is pushed only after
 AMO accepted the upload. If the run fails before that, `main` is unchanged and
 you can run the same version again. If the **Submit to AMO** step itself
 fails, first check the AMO developer hub: the upload may have gone through. If
-the run fails after that (for example the
-push is rejected because `main` moved during the upload, or the GitHub release
-step fails), AMO already has the version and the runner's commit is lost.
-Then release the next version.
+the run fails after the upload (for example the push is rejected because
+`main` moved during the upload, or the GitHub release step fails), AMO already
+has the version and the runner's commit is lost. Then release the next
+version.
 
 AMO signs and publishes the version once it passes review. The workflow does
 not wait for that. Review results arrive by email and on the AMO developer hub.
